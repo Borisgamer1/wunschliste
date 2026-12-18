@@ -46,6 +46,34 @@ export const PRODUCTS = [
     placeholder: false,
   },
 
+  // --------------------------------------------------------------------------
+  //  Echtes Produkt 3
+  // --------------------------------------------------------------------------
+  {
+    id: "ucomen-steckdosenleiste",
+    name: "UCOMEN 10-fach Steckdosenleiste mit USB-C PD 20W",
+    price: "30,59 €",
+    shop: "Amazon",
+    link: "https://www.amazon.de/dp/B0C58S9Y81",
+    image: "images/ucomen-steckdosenleiste.jpg",
+    description: "10 Steckdosen, 2× USB-A + USB-C 20 W, Überspannungsschutz, TÜV/GS, Schalter, 1,5 m Kabel",
+    placeholder: false,
+  },
+
+  // --------------------------------------------------------------------------
+  //  Echtes Produkt 4
+  // --------------------------------------------------------------------------
+  {
+    id: "tp-link-uh700",
+    name: "TP-Link UH700 USB 3.0 Hub",
+    price: "25,16 €",
+    shop: "Amazon",
+    link: "https://www.amazon.de/dp/B00LI4O9EA",
+    image: "images/tp-link-uh700.jpg",
+    description: "7 USB-3.0-Ports, 5 Gbit/s, eigenes Netzteil, Ein/Aus-Schalter",
+    placeholder: false,
+  },
+
   // ==========================================================================
   //  PLATZHALTER – diese 3 Einträge sind Beispiele. Einfach ersetzen!
   //  (Der Hinweis "Platzhalter" auf der Karte verschwindet, sobald
