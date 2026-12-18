@@ -37,7 +37,7 @@ export const PRODUCTS = [
   {
     id: "keychron-v1-ultra",
     name: "KEYCHRON V1 Ultra 8K, RGB, Hot-Swap, 75 %, DE-Layout, Schwarz",
-    price: "134,99 €",
+    price: "111,00 €",
     shop: "Saturn",
     link: "https://www.saturn.de/de/product/_keychron-v1-ultra-8k-rgb-hot-swap-75-percent-de-layout-tastatur-keine-schwarz-3061780.html",
     image: "images/keychron-v1-ultra.jpg",
@@ -50,7 +50,7 @@ export const PRODUCTS = [
   {
     id: "ucomen-steckdosenleiste",
     name: "UCOMEN 10-fach Steckdosenleiste mit USB-C PD 20W",
-    price: "30,59 €",
+    price: "28,99 €",
     shop: "Amazon",
     link: "https://www.amazon.de/dp/B0C58S9Y81",
     image: "images/ucomen-steckdosenleiste.jpg",
@@ -63,7 +63,7 @@ export const PRODUCTS = [
   {
     id: "tp-link-uh700",
     name: "TP-Link UH700 USB 3.0 Hub",
-    price: "25,16 €",
+    price: "21,14 €",
     shop: "Amazon",
     link: "https://www.amazon.de/dp/B00LI4O9EA",
     image: "images/tp-link-uh700.jpg",
