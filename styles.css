@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Boriss Wunschliste – Styles
+   Boris Wunschliste – Styles
    Farbwelt: tiefer Weltraum (Blauschwarz), Sternenweiß, Kometenorange,
    Mint für "reserviert". Eine Akzentfarbe für Aktionen, Mint nur als Status.
    ========================================================================== */
@@ -645,18 +645,20 @@ h2 {
   transition: transform 520ms var(--ease);
 }
 
-.card-flag {
+.card-media.is-missing::after {
+  content: "Bild nicht gefunden";
   position: absolute;
-  top: 12px;
-  left: 12px;
-  padding: 5px 10px;
-  border: 1px solid rgba(255, 122, 58, 0.45);
-  border-radius: var(--radius-small);
-  background: rgba(7, 12, 24, 0.88);
-  color: #ffd2bc;
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.01em;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #6b7a92;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.card-img.is-missing {
+  visibility: hidden;
 }
 
 .card-content {
