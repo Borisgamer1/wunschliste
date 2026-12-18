@@ -1,5 +1,5 @@
 // Effekte beim Reservieren und Freigeben:
-// Laser-Sweep, Partikel, Karten-Blitz und ein optionaler, kurzer Sound.
+// Laser-Sweep, Schockwellen, Funkenflug, Karten-Blitz und ein optionaler Sound.
 
 const fxLayer = document.getElementById("fx");
 
@@ -42,54 +42,86 @@ export function flashCard(card, kind = "reserve") {
         { opacity: 0.95, offset: 0.25 },
         { opacity: 0 },
       ],
-      { duration: 820, delay: 140, easing: "ease-out" }
+      { duration: 900, delay: 140, easing: "ease-out" }
     );
   }
   setTimeout(() => {
     if (card.dataset.flashing === kind) delete card.dataset.flashing;
-  }, 1000);
+  }, 1100);
 }
 
-const RESERVE_COLORS = ["#ff7a3a", "#ffd2b8", "#ffffff", "#ffb069", "#5fe3b6"];
-const RELEASE_COLORS = ["#5fe3b6", "#bff5e3", "#ffffff", "#8fe9cd"];
+/** Expandierender Neon-Ring um einen Punkt. */
+export function shockwave(x, y, color = "#ffffff", size = 240) {
+  if (prefersReducedMotion() || !fxLayer) return;
+  const ring = document.createElement("span");
+  ring.className = "shockwave";
+  ring.style.setProperty("--sw", color);
+  ring.style.width = `${size}px`;
+  ring.style.height = `${size}px`;
+  ring.style.left = `${x - size / 2}px`;
+  ring.style.top = `${y - size / 2}px`;
+  fxLayer.appendChild(ring);
+  const animation = ring.animate(
+    [
+      { transform: "scale(.15)", opacity: 1 },
+      { transform: "scale(1.9)", opacity: 0 },
+    ],
+    { duration: 780, easing: "cubic-bezier(.15,.7,.25,1)" }
+  );
+  animation.onfinish = () => ring.remove();
+  animation.oncancel = () => ring.remove();
+}
 
-/** Partikel, die von einem Punkt aus auseinanderfliegen. */
-export function burst(x, y, { count = 24, colors = RESERVE_COLORS } = {}) {
+const CONFETTI = ["#ff7a3a", "#ffd2b8", "#ffffff", "#ff4fd8", "#22d3ee", "#8b5cf6", "#ffe14d", "#5cff9d"];
+const RELEASE_COLORS = ["#5cff9d", "#bff5e3", "#ffffff", "#22d3ee"];
+
+/** Partikel, die von einem Punkt aus auseinanderfliegen und leicht absinken. */
+export function burst(x, y, { count = 24, colors = CONFETTI, power = 1 } = {}) {
   if (prefersReducedMotion() || !fxLayer) return;
 
   for (let i = 0; i < count; i += 1) {
     const particle = document.createElement("span");
-    const streak = Math.random() < 0.3;
-    const size = 3 + Math.random() * 5;
+    const streak = Math.random() < 0.35;
+    const size = 4 + Math.random() * 6;
+    const color = colors[i % colors.length];
 
     particle.className = streak ? "particle is-streak" : "particle";
-    particle.style.width = `${streak ? size * 3.6 : size}px`;
-    particle.style.height = `${streak ? 2 : size}px`;
-    particle.style.background = colors[i % colors.length];
+    particle.style.width = `${streak ? size * 3.8 : size}px`;
+    particle.style.height = `${streak ? 2.5 : size}px`;
+    particle.style.background = color;
+    particle.style.boxShadow = `0 0 10px ${color}`;
     if (streak) particle.style.transform = `rotate(${Math.random() * 360}deg)`;
     fxLayer.appendChild(particle);
 
-    const angle = (Math.PI * 2 * i) / count + Math.random() * 0.55;
-    const distance = 55 + Math.random() * 115;
+    const angle = (Math.PI * 2 * i) / count + Math.random() * 0.6;
+    const distance = (70 + Math.random() * 150) * power;
     const dx = Math.cos(angle) * distance;
-    const dy = Math.sin(angle) * distance - 18;
-    const spin = streak ? ` rotate(${Math.random() * 220 - 110}deg)` : "";
+    const dy = Math.sin(angle) * distance - 30;
+    const spin = streak ? ` rotate(${Math.random() * 260 - 130}deg)` : "";
 
     const animation = particle.animate(
       [
         { transform: `translate(${x}px, ${y}px) scale(1)`, opacity: 1 },
-        { transform: `translate(${x + dx}px, ${y + dy}px) scale(.2)${spin}`, opacity: 0 },
+        { transform: `translate(${x + dx * 0.7}px, ${y + dy * 0.7 - 20}px) scale(.9)${spin}`, opacity: 1, offset: 0.55 },
+        { transform: `translate(${x + dx}px, ${y + dy + 40}px) scale(.15)${spin}`, opacity: 0 },
       ],
-      { duration: 640 + Math.random() * 420, easing: "cubic-bezier(.15,.7,.3,1)" }
+      { duration: 760 + Math.random() * 520, easing: "cubic-bezier(.15,.7,.3,1)" }
     );
     animation.onfinish = () => particle.remove();
     animation.oncancel = () => particle.remove();
   }
 }
 
-export function celebrate(kind, x, y) {
-  if (kind === "release") burst(x, y, { count: 18, colors: RELEASE_COLORS });
-  else burst(x, y, { count: 26, colors: RESERVE_COLORS });
+export function celebrate(kind, x, y, accent = "#ff7a3a") {
+  if (kind === "release") {
+    shockwave(x, y, "#5cff9d", 200);
+    burst(x, y, { count: 22, colors: RELEASE_COLORS });
+    return;
+  }
+  shockwave(x, y, accent, 280);
+  shockwave(x, y, "#ffffff", 170);
+  burst(x, y, { count: 34, colors: [accent, ...CONFETTI], power: 1.15 });
+  burst(x, y, { count: 18, colors: CONFETTI, power: 0.7 });
 }
 
 /* -------------------------------------------------------------------------- */
@@ -133,10 +165,12 @@ export function playSound(kind) {
   if (!ctx) return;
 
   if (kind === "reserve") {
-    tone(ctx, { from: 220, to: 880, duration: 0.32, type: "sine", volume: 0.07 });
-    tone(ctx, { from: 1320, to: 1760, start: 0.16, duration: 0.22, type: "triangle", volume: 0.045 });
+    tone(ctx, { from: 330, to: 660, duration: 0.22, type: "triangle", volume: 0.06 });
+    tone(ctx, { from: 660, to: 990, start: 0.09, duration: 0.22, type: "sine", volume: 0.06 });
+    tone(ctx, { from: 1320, to: 1980, start: 0.18, duration: 0.3, type: "sine", volume: 0.05 });
   } else if (kind === "release") {
-    tone(ctx, { from: 760, to: 260, duration: 0.24, type: "sine", volume: 0.06 });
+    tone(ctx, { from: 880, to: 440, duration: 0.2, type: "sine", volume: 0.06 });
+    tone(ctx, { from: 440, to: 220, start: 0.12, duration: 0.24, type: "triangle", volume: 0.05 });
   } else if (kind === "enable") {
     tone(ctx, { from: 660, to: 990, duration: 0.14, type: "sine", volume: 0.04 });
   }

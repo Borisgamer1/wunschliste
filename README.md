@@ -66,15 +66,16 @@ So fügst du ein neues Produkt hinzu:
 ## Aufbau des Projekts
 
 ```
-index.html            Seite (Kopf, Hero, Dialoge)
+index.html            Seite (Kopf, Hero, Farbband, Reservierungsstand, Dialoge)
 styles.css            Design, Animationen, Handy- und Desktop-Ansicht
 products.js           ← deine Produktliste
 images/               Produktbilder
 fonts/                Schriften (lokal, keine externen Aufrufe)
 src/app.js            Ablauf: Karten, Reservieren, Freigeben, Aktualisieren
 src/storage.js        Speicher-Anbindung (MantleDB)
-src/starfield.js      Sternenhintergrund
-src/effects.js        Laser, Partikel, Sound
+src/starfield.js      Sternenhintergrund mit Sternschnuppen
+src/effects.js        Laser, Schockwellen, Funkenflug, Sound
+src/motion.js         Scroll-Reveal, Parallax, 3D-Tilt der Karten
 scripts/dev-server.mjs  kleiner lokaler Server für "npm run dev"
 ```
 

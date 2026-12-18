@@ -2,6 +2,7 @@ import { PRODUCTS } from "../products.js";
 import { fetchReservations, release as releaseRemote, reserve as reserveRemote, POLL_MS } from "./storage.js";
 import { startStarfield } from "./starfield.js";
 import { celebrate, flashCard, laserSweep, playSound, prefersReducedMotion } from "./effects.js";
+import { initMotion, attachTilt } from "./motion.js";
 
 /* -------------------------------------------------------------------------- */
 /*  Grundeinstellungen                                                        */
@@ -15,6 +16,9 @@ const SOUND_KEY = "wunschliste:sound";
 const OFFLINE_RETRY_MS = 15000;
 const SVG_NS = "http://www.w3.org/2000/svg";
 const IDS = PRODUCTS.map((product) => product.id);
+
+// Jede Karte bekommt ihre eigene Neonfarbe.
+const ACCENTS = ["#ff7a3a", "#a78bfa", "#22d3ee", "#5cff9d", "#ff4fd8"];
 
 const ICONS = {
   arrowUpRight:
@@ -39,6 +43,11 @@ const grid = $("grid");
 const summary = $("summary");
 const dialCount = $("dial-count");
 const dialBlips = $("dial-blips");
+const standCount = $("stand-count");
+const progress = $("progress");
+const progressFill = $("progress-fill");
+const statusList = $("status-list");
+const heroStatus = $("hero-status");
 const syncStatus = $("sync-status");
 const syncLabel = $("sync-label");
 const notice = $("notice");
@@ -63,6 +72,7 @@ const releaseCancel = $("release-cancel");
 /** @type {Record<string, {by: string, at: number} | undefined>} */
 const reservations = {};
 const cards = new Map(); // id -> { article, refs }
+const statusRows = new Map(); // id -> li
 const busy = new Set(); // ids mit laufender Reservierung/Freigabe
 
 const ui = {
@@ -72,10 +82,13 @@ const ui = {
 };
 
 let currentReservedIds = new Set();
+let shownCount = 0;
+let countRaf = 0;
 let pendingReserveId = null;
 let pendingReleaseId = null;
 let refreshPromise = null;
 let toastTimer = 0;
+let motion = null;
 
 /* -------------------------------------------------------------------------- */
 /*  Kleine Helfer                                                            */
@@ -117,6 +130,15 @@ function removeMine(id) {
   writeStore(MINE_KEY, getMine().filter((entry) => entry !== id));
 }
 
+function accentFor(id) {
+  const index = IDS.indexOf(id);
+  return ACCENTS[(index < 0 ? 0 : index) % ACCENTS.length];
+}
+
+function reservedCount() {
+  return IDS.filter((id) => reservations[id]).length;
+}
+
 function make(tag, className, text) {
   const node = document.createElement(tag);
   if (className) node.className = className;
@@ -152,10 +174,14 @@ function makeShopLink(product, className) {
 }
 
 function buildCard(product, index) {
-  const article = make("article", "card");
+  const accent = ACCENTS[index % ACCENTS.length];
+
+  const article = make("article", "card reveal");
   article.dataset.id = product.id;
   article.dataset.state = "free";
   article.style.setProperty("--i", String(index));
+  article.style.setProperty("--d", String(index));
+  article.style.setProperty("--accent", accent);
 
   /* ---- Vorderseite ---- */
   const front = make("div", "face front");
@@ -213,9 +239,50 @@ function buildCard(product, index) {
 
   const flip = make("div", "card-flip");
   flip.append(front, back);
-  article.append(flip);
+  const tilt = make("div", "card-tilt");
+  tilt.append(flip);
+  article.append(tilt);
 
   return { article, refs: { reserveBtn, releaseBtn, backBy } };
+}
+
+function buildStatusList() {
+  PRODUCTS.forEach((product, index) => {
+    const row = make("li", "status-row reveal");
+    row.dataset.id = product.id;
+    row.style.setProperty("--accent", ACCENTS[index % ACCENTS.length]);
+    row.style.setProperty("--d", String(index));
+    row.tabIndex = 0;
+    row.setAttribute("role", "button");
+    row.setAttribute("aria-label", `${product.name}: zum Produkt springen`);
+
+    const dot = make("span", "status-dot");
+    dot.setAttribute("aria-hidden", "true");
+    const name = make("span", "status-name", product.name);
+    const price = make("span", "status-price", product.price);
+    const state = make("span", "status-state", "Frei");
+    row.append(dot, name, price, state);
+
+    const jump = () => {
+      const entry = cards.get(product.id);
+      if (!entry) return;
+      entry.article.scrollIntoView({
+        behavior: prefersReducedMotion() ? "auto" : "smooth",
+        block: "center",
+      });
+    };
+    row.addEventListener("click", jump);
+    row.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        jump();
+      }
+    });
+
+    statusRows.set(product.id, row);
+    statusList.append(row);
+    if (motion) motion.observeReveal(row);
+  });
 }
 
 /* -------------------------------------------------------------------------- */
@@ -242,10 +309,36 @@ function updateSummary() {
   } else {
     summary.textContent = ui.lastSync ? `${count} von ${total} reserviert` : "Wird geladen…";
   }
+  if (heroStatus) {
+    heroStatus.textContent =
+      ui.status === "offline"
+        ? `${total} Wünsche · gerade offline`
+        : `${total} Wünsche · ${count} von ${total} reserviert`;
+  }
 }
 
-function reservedCount() {
-  return IDS.filter((id) => reservations[id]).length;
+function animateCount(to) {
+  const total = PRODUCTS.length;
+  const from = shownCount;
+  if (from === to || prefersReducedMotion()) {
+    shownCount = to;
+    dialCount.textContent = `${to}/${total}`;
+    standCount.textContent = `${to}/${total}`;
+    return;
+  }
+  cancelAnimationFrame(countRaf);
+  const start = performance.now();
+  const duration = 520;
+  const step = (now) => {
+    const t = Math.min(1, (now - start) / duration);
+    const eased = 1 - Math.pow(1 - t, 3);
+    const value = Math.round(from + (to - from) * eased);
+    dialCount.textContent = `${value}/${total}`;
+    standCount.textContent = `${value}/${total}`;
+    if (t < 1) countRaf = requestAnimationFrame(step);
+    else shownCount = to;
+  };
+  countRaf = requestAnimationFrame(step);
 }
 
 function updateDial() {
@@ -253,7 +346,26 @@ function updateDial() {
   const reservedIds = IDS.filter((id) => reservations[id]);
   const previous = currentReservedIds;
 
-  dialCount.textContent = `${reservedIds.length}/${total}`;
+  animateCount(reservedIds.length);
+
+  progressFill.style.transform = `scaleX(${(reservedIds.length / total).toFixed(4)})`;
+  progress.setAttribute("aria-valuemax", String(total));
+  progress.setAttribute("aria-valuenow", String(reservedIds.length));
+
+  for (const id of IDS) {
+    const row = statusRows.get(id);
+    if (!row) continue;
+    const reservation = reservations[id];
+    row.classList.toggle("is-reserved", Boolean(reservation));
+    const state = row.querySelector(".status-state");
+    if (state) {
+      state.textContent = reservation
+        ? reservation.by
+          ? `Reserviert von ${reservation.by}`
+          : "Reserviert"
+        : "Frei";
+    }
+  }
 
   const fragment = document.createDocumentFragment();
   PRODUCTS.forEach((product, index) => {
@@ -419,12 +531,12 @@ async function doReserve(id, rawName) {
       updateStatusUI(false);
       updateDial();
       saveCache();
-      celebrate("reserve", cx, cy);
+      celebrate("reserve", cx, cy, accentFor(id));
       flashCard(card, "reserve");
       if (ui.sound) playSound("reserve");
     };
 
-    // Laser fährt über die Karte, dann dreht sie sich mit Partikeln um.
+    // Laser fährt über die Karte, dann dreht sie sich mit Funkenflug um.
     laserSweep(card);
     if (prefersReducedMotion()) apply();
     else setTimeout(apply, 170);
@@ -512,11 +624,16 @@ function paintSound() {
 
 function init() {
   startStarfield($("stars"));
+  motion = initMotion();
+
+  buildStatusList();
 
   PRODUCTS.forEach((product, index) => {
     const built = buildCard(product, index);
     cards.set(product.id, built);
     grid.append(built.article);
+    attachTilt(built.article);
+    motion.observeReveal(built.article);
   });
 
   // Zuletzt bekannten Stand sofort anzeigen (falls vorhanden).
@@ -532,6 +649,7 @@ function init() {
   }
 
   for (const id of IDS) paintCard(id, reservations[id] ?? null);
+  shownCount = reservedCount();
   updateDial();
   updateStatusUI(true);
 

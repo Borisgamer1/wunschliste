@@ -1,5 +1,8 @@
-// Sternenfeld im Hintergrund: langsame Drift, Funkeln, ab und zu eine Sternschnuppe.
+// Sternenfeld im Hintergrund: langsame Drift, Funkeln in Neonfarben,
+// kleine Glüh-Sterne und ab und zu eine Sternschnuppe.
 // Bei "Bewegung reduzieren" wird nur ein ruhiges, statisches Sternenbild gezeichnet.
+
+const STAR_COLORS = ["#dfe9ff", "#ffffff", "#c4b5fd", "#67e8f9", "#f9a8d4", "#fde68a"];
 
 export function startStarfield(canvas) {
   const ctx = canvas.getContext("2d");
@@ -33,38 +36,46 @@ export function startStarfield(canvas) {
   }
 
   function buildStars() {
-    const count = Math.max(90, Math.min(260, Math.round((w * h) / 6500)));
-    stars = Array.from({ length: count }, () => ({
-      x: Math.random() * w,
-      y: Math.random() * h,
-      z: 0.25 + Math.random() * 0.75,
-      r: 0.45 + Math.random() * 1.25,
-      phase: Math.random() * Math.PI * 2,
-      twinkle: 0.35 + Math.random() * 1.1,
-      warm: Math.random() < 0.12,
-    }));
+    const count = Math.max(110, Math.min(320, Math.round((w * h) / 5200)));
+    stars = Array.from({ length: count }, () => {
+      const colorRoll = Math.random();
+      const color =
+        colorRoll < 0.55 ? STAR_COLORS[0] : colorRoll < 0.7 ? STAR_COLORS[1] : STAR_COLORS[2 + Math.floor(Math.random() * 4)];
+      return {
+        x: Math.random() * w,
+        y: Math.random() * h,
+        z: 0.25 + Math.random() * 0.75,
+        r: 0.45 + Math.random() * 1.35,
+        phase: Math.random() * Math.PI * 2,
+        twinkle: 0.35 + Math.random() * 1.2,
+        color,
+        glow: Math.random() < 0.14,
+      };
+    });
   }
 
   function spawnShooting(now) {
     const dir = Math.random() < 0.5 ? 1 : -1;
-    const speed = 420 + Math.random() * 220;
+    const speed = 460 + Math.random() * 260;
     const angle = (dir > 0 ? 0.42 : Math.PI - 0.42) + (Math.random() - 0.5) * 0.25;
+    const hue = Math.random() < 0.5 ? "255, 170, 120" : "140, 200, 255";
     shooting = {
       x: dir > 0 ? w * (0.05 + Math.random() * 0.4) : w * (0.55 + Math.random() * 0.4),
       y: h * (0.04 + Math.random() * 0.32),
       vx: Math.cos(angle) * speed,
       vy: Math.sin(angle) * speed,
       age: 0,
-      ttl: 0.85,
+      ttl: 0.9,
+      hue,
     };
-    nextShotAt = now + 4200 + Math.random() * 5200;
+    nextShotAt = now + 3000 + Math.random() * 4200;
   }
 
   function step(dt, now) {
     pointerX += (targetX - pointerX) * Math.min(1, dt * 3.5);
     pointerY += (targetY - pointerY) * Math.min(1, dt * 3.5);
 
-    const drift = 5.5; // Pixel pro Sekunde
+    const drift = 5.5;
     for (const star of stars) {
       star.y -= drift * star.z * dt;
       star.x -= drift * 0.25 * star.z * dt;
@@ -88,37 +99,40 @@ export function startStarfield(canvas) {
   function drawScene(timeSec, still = false) {
     ctx.clearRect(0, 0, w, h);
 
-    const shiftX = still ? 0 : pointerX * 14;
-    const shiftY = still ? 0 : pointerY * 10;
+    const shiftX = still ? 0 : pointerX * 16;
+    const shiftY = still ? 0 : pointerY * 12;
 
     for (const star of stars) {
       const twinkle = 0.5 + 0.5 * Math.sin(timeSec * star.twinkle + star.phase);
-      ctx.globalAlpha = (0.28 + 0.72 * twinkle) * (0.45 + star.z * 0.55);
-      ctx.fillStyle = star.warm ? "#ffd9c4" : "#dfe9ff";
+      ctx.globalAlpha = (0.25 + 0.75 * twinkle) * (0.45 + star.z * 0.55);
+      ctx.fillStyle = star.color;
+      const x = star.x + shiftX * star.z;
+      const y = star.y + shiftY * star.z;
+      const r = star.r * (0.7 + star.z * 0.5);
       ctx.beginPath();
-      ctx.arc(
-        star.x + shiftX * star.z,
-        star.y + shiftY * star.z,
-        star.r * (0.7 + star.z * 0.5),
-        0,
-        Math.PI * 2
-      );
+      ctx.arc(x, y, r, 0, Math.PI * 2);
       ctx.fill();
+      if (star.glow) {
+        ctx.globalAlpha *= 0.22;
+        ctx.beginPath();
+        ctx.arc(x, y, r * 4.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
     ctx.globalAlpha = 1;
 
     if (shooting && !still) {
       const progress = shooting.age / shooting.ttl;
-      const alpha = Math.sin(Math.PI * progress) * 0.85;
-      const tail = 0.115;
+      const alpha = Math.sin(Math.PI * progress) * 0.9;
+      const tail = 0.12;
       const tx = shooting.x - shooting.vx * tail;
       const ty = shooting.y - shooting.vy * tail;
       const gradient = ctx.createLinearGradient(shooting.x, shooting.y, tx, ty);
-      gradient.addColorStop(0, `rgba(255, 240, 224, ${alpha})`);
-      gradient.addColorStop(0.35, `rgba(255, 150, 96, ${alpha * 0.55})`);
-      gradient.addColorStop(1, "rgba(255, 150, 96, 0)");
+      gradient.addColorStop(0, `rgba(255, 245, 230, ${alpha})`);
+      gradient.addColorStop(0.35, `rgba(${shooting.hue}, ${alpha * 0.6})`);
+      gradient.addColorStop(1, `rgba(${shooting.hue}, 0)`);
       ctx.strokeStyle = gradient;
-      ctx.lineWidth = 1.8;
+      ctx.lineWidth = 2;
       ctx.lineCap = "round";
       ctx.beginPath();
       ctx.moveTo(shooting.x, shooting.y);
@@ -148,14 +162,18 @@ export function startStarfield(canvas) {
       return;
     }
     lastTime = performance.now();
-    nextShotAt = performance.now() + 2600 + Math.random() * 2600;
+    nextShotAt = performance.now() + 2200 + Math.random() * 2200;
     rafId = requestAnimationFrame(frame);
   }
 
-  window.addEventListener("pointermove", (event) => {
-    targetX = (event.clientX / w - 0.5) * 2;
-    targetY = (event.clientY / h - 0.5) * 2;
-  }, { passive: true });
+  window.addEventListener(
+    "pointermove",
+    (event) => {
+      targetX = (event.clientX / w - 0.5) * 2;
+      targetY = (event.clientY / h - 0.5) * 2;
+    },
+    { passive: true }
+  );
 
   window.addEventListener("resize", resize);
 
