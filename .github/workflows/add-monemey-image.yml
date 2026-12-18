@@ -1,0 +1,63 @@
+name: Add monemey image
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  img:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch and prepare image
+        run: |
+          python3 -m pip install --quiet pillow
+          python3 - <<'PY'
+          import re, urllib.request, io, sys
+          from PIL import Image
+          UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
+          def get(url, binary=False):
+              req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept-Language": "de-DE,de;q=0.9", "Accept": "text/html,application/xhtml+xml,image/avif,image/webp,image/*,*/*;q=0.8"})
+              return urllib.request.urlopen(req, timeout=40).read()
+          html = ""
+          for u in ["https://www.amazon.de/dp/B0FVLYJ6X7", "https://www.amazon.de/gp/aw/d/B0FVLYJ6X7", "https://www.amazon.de/dp/B0FVLYJ6X7?th=1&psc=1", "https://www.amazon.de/gp/product/B0FVLYJ6X7"]:
+              try:
+                  html = get(u).decode("utf-8", "ignore")
+                  print(u, len(html), "hiRes" in html)
+                  if "hiRes" in html or "media-amazon.com/images/I" in html:
+                      break
+              except Exception as e:
+                  print("fail", u, e)
+          urls = re.findall(r'"hiRes":"(https:[^"]+)"', html)
+          if not urls:
+              urls = re.findall(r'https://m\.media-amazon\.com/images/I/[A-Za-z0-9+_.%-]+\.(?:jpg|png|webp)', html)
+          urls = [u.replace("\\u002F", "/") for u in urls]
+          print("candidates", urls[:8])
+          if not urls:
+              sys.exit("no image url found")
+          best = None
+          for u in urls[:10]:
+              try:
+                  data = get(u, True)
+                  im = Image.open(io.BytesIO(data)); im.load()
+                  print("ok", u, im.size, len(data))
+                  if best is None or im.size[0] * im.size[1] > best[1].size[0] * best[1].size[1]:
+                      best = (u, im)
+              except Exception as e:
+                  print("img fail", u, e)
+          if best is None:
+              sys.exit("no image downloaded")
+          im = best[1].convert("RGB")
+          w, h = im.size
+          side = max(w, h)
+          canvas = Image.new("RGB", (side, side), (255, 255, 255))
+          canvas.paste(im, ((side - w) // 2, (side - h) // 2))
+          canvas = canvas.resize((900, 900), Image.LANCZOS)
+          canvas.save("images/monemey-led.jpg", "JPEG", quality=88, optimize=True)
+          print("saved from", best[0])
+          PY
+      - name: Commit image
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add images/monemey-led.jpg
+          git commit -m "Bild für Monemey LED hinzufügen" || true
+          git push
