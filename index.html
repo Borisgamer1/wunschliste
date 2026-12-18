@@ -12,15 +12,23 @@
   <meta property="og:locale" content="de_DE">
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="Boris Wunschliste">
-  <meta name="theme-color" content="#04070f">
+  <meta name="theme-color" content="#04050d">
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
   <link rel="preload" href="./fonts/anybody-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="./fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
-  <canvas id="stars" class="stars" aria-hidden="true"></canvas>
-  <div class="sky-glow" aria-hidden="true"></div>
+  <div class="bg" aria-hidden="true">
+    <canvas id="stars" class="stars"></canvas>
+    <div class="aurora aurora-1"></div>
+    <div class="aurora aurora-2"></div>
+    <div class="aurora aurora-3"></div>
+    <div class="grid-floor"></div>
+    <div class="vignette"></div>
+  </div>
+
+  <div class="scroll-progress" aria-hidden="true"><span id="scroll-bar"></span></div>
 
   <header class="site-header">
     <a class="brand" href="#top" aria-label="Boris Wunschliste – nach oben">
@@ -55,40 +63,104 @@
   </div>
 
   <main id="top">
-    <section class="hero" aria-labelledby="hero-title">
+    <section id="hero" class="hero" aria-labelledby="hero-title">
       <div class="hero-copy">
-        <h1 id="hero-title">Boris<br>Wunschliste</h1>
+        <p class="hero-pill"><span class="pill-dot" aria-hidden="true"></span><span id="hero-status">5 Wünsche · wird geladen…</span></p>
+        <h1 id="hero-title">
+          <span class="hero-line hero-line-1">Boris</span>
+          <span class="hero-line hero-line-2">Wunschliste</span>
+        </h1>
         <p class="hero-lead">Reservieren, was du schenken willst. Alle sehen sofort, was schon vergeben ist.</p>
-        <a class="hero-jump" href="#wunschliste">
-          Zu den Wünschen
-          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg>
-        </a>
+        <div class="hero-actions">
+          <a class="btn btn-primary btn-hero" href="#wunschliste">
+            Zu den Wünschen
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg>
+          </a>
+          <a class="btn btn-outline" href="#stand">Reservierungsstand</a>
+        </div>
       </div>
 
-      <div class="hero-dial" aria-hidden="true">
-        <svg class="dial-svg" viewBox="0 0 320 320">
-          <circle class="dial-ring" cx="160" cy="160" r="150"/>
-          <circle class="dial-stars" cx="160" cy="160" r="139"/>
-          <circle class="dial-orbit" cx="160" cy="160" r="112"/>
-          <circle class="dial-orbit dial-orbit-inner" cx="160" cy="160" r="74"/>
-          <g class="dial-cross">
-            <path d="M160 6v18M160 296v18M6 160h18M296 160h18"/>
-          </g>
-          <g class="dial-sweep">
-            <path class="dial-sweep-fill" d="M160 160 L160 48 A112 112 0 0 1 239.2 80.8 Z"/>
-            <path class="dial-sweep-line" d="M160 160 L160 48"/>
-          </g>
-          <g id="dial-blips"></g>
-        </svg>
-        <div class="dial-readout">
-          <span id="dial-count">0/4</span>
-          <span class="dial-label">reserviert</span>
+      <div class="hero-stage" aria-hidden="true">
+        <span class="shape shape-a"></span>
+        <span class="shape shape-b"></span>
+        <span class="shape shape-c"></span>
+        <span class="shape shape-d"></span>
+        <div class="hero-dial">
+          <svg class="dial-svg" viewBox="0 0 320 320">
+            <defs>
+              <linearGradient id="dial-grad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#a78bfa"/>
+                <stop offset=".5" stop-color="#22d3ee"/>
+                <stop offset="1" stop-color="#ff4fd8"/>
+              </linearGradient>
+            </defs>
+            <circle class="dial-ring" cx="160" cy="160" r="150"/>
+            <g class="dial-spin-slow"><circle class="dial-stars" cx="160" cy="160" r="139"/></g>
+            <g class="dial-spin-rev"><circle class="dial-orbit" cx="160" cy="160" r="112"/></g>
+            <circle class="dial-orbit dial-orbit-inner" cx="160" cy="160" r="74"/>
+            <g class="dial-cross">
+              <path d="M160 6v18M160 296v18M6 160h18M296 160h18"/>
+            </g>
+            <g class="dial-sweep">
+              <path class="dial-sweep-fill" d="M160 160 L160 48 A112 112 0 0 1 239.2 80.8 Z"/>
+              <path class="dial-sweep-line" d="M160 160 L160 48"/>
+            </g>
+            <g id="dial-blips"></g>
+          </svg>
+          <div class="dial-readout">
+            <span id="dial-count">0/5</span>
+            <span class="dial-label">reserviert</span>
+          </div>
         </div>
+      </div>
+
+      <div class="hero-scroll" aria-hidden="true">
+        <span>Scrollen</span>
+        <svg class="icon" viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></svg>
       </div>
     </section>
 
+    <div class="marquee" aria-hidden="true">
+      <div class="marquee-track">
+        <span class="marquee-item">Reservieren</span>
+        <span class="marquee-item">Verschenken</span>
+        <span class="marquee-item">Freude machen</span>
+        <span class="marquee-item">5 Wünsche</span>
+        <span class="marquee-item">Live für alle</span>
+        <span class="marquee-item">Kein Doppelkauf</span>
+        <span class="marquee-item">Reservieren</span>
+        <span class="marquee-item">Verschenken</span>
+        <span class="marquee-item">Freude machen</span>
+        <span class="marquee-item">5 Wünsche</span>
+        <span class="marquee-item">Live für alle</span>
+        <span class="marquee-item">Kein Doppelkauf</span>
+      </div>
+      <div class="marquee-track marquee-track-rev">
+        <span class="marquee-item">Boris Wunschliste</span>
+        <span class="marquee-item">Ein Klick</span>
+        <span class="marquee-item">Alles synchron</span>
+        <span class="marquee-item">Schenken leicht gemacht</span>
+        <span class="marquee-item">Boris Wunschliste</span>
+        <span class="marquee-item">Ein Klick</span>
+        <span class="marquee-item">Alles synchron</span>
+        <span class="marquee-item">Schenken leicht gemacht</span>
+      </div>
+    </div>
+
+    <section id="stand" class="stand" aria-labelledby="stand-title">
+      <div class="stand-sticky reveal">
+        <h2 id="stand-title">Reservierungsstand</h2>
+        <p class="stand-count"><span id="stand-count">0/5</span></p>
+        <div class="progress" id="progress" role="progressbar" aria-label="Reservierte Wünsche" aria-valuemin="0" aria-valuemax="5" aria-valuenow="0">
+          <span id="progress-fill"></span>
+        </div>
+        <p class="stand-text">Sobald jemand reserviert, leuchtet der Balken. Alle Geräte sehen es sofort.</p>
+      </div>
+      <ol id="status-list" class="status-list"></ol>
+    </section>
+
     <section id="wunschliste" class="wishlist" aria-labelledby="wishlist-title">
-      <div class="section-head">
+      <div class="section-head reveal">
         <h2 id="wishlist-title">Meine Wünsche</h2>
         <p id="summary" class="summary" aria-live="polite">Wird geladen…</p>
       </div>
