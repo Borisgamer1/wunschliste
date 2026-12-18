@@ -70,4 +70,18 @@ export const PRODUCTS = [
     description: "7 USB-3.0-Ports, 5 Gbit/s, eigenes Netzteil, Ein/Aus-Schalter",
   },
 
+  // --------------------------------------------------------------------------
+  //  Produkt 5
+  // --------------------------------------------------------------------------
+  {
+    id: "monemey-led-27",
+    name: "Monemey LED TV Hintergrundbeleuchtung 27 Zoll (4 LED-Streifen)",
+    price: "25,99 €",
+    shop: "Amazon",
+    link: "https://www.amazon.de/dp/B0FVLYJ6X7",
+    image: "images/monemey-led.jpg",
+    description: "RGBIC, synchron mit Bildschirmfarbe und Musik, 4 LED-Streifen für 27-Zoll-Bildschirme, Klebemontage",
+    placeholder: false,
+  },
+
 ];
