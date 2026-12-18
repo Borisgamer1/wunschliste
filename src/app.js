@@ -168,10 +168,10 @@ function buildCard(product, index) {
   img.decoding = "async";
   img.loading = index < 3 ? "eager" : "lazy";
   img.addEventListener("error", () => {
-    if (!img.src.endsWith("platzhalter.svg")) img.src = "./images/platzhalter.svg";
+    img.classList.add("is-missing");
+    media.classList.add("is-missing");
   });
   media.append(img);
-  if (product.placeholder) media.append(make("span", "card-flag", "Platzhalter"));
 
   const content = make("div", "card-content");
   const meta = make("div", "card-meta");
