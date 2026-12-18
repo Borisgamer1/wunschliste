@@ -1,4 +1,4 @@
-# Boriss Wunschliste
+# Boris Wunschliste
 
 Eine fertige Wunschlisten-Seite für Boris: Freunde und Familie öffnen den Link, sehen alle Wünsche und reservieren, was sie schenken wollen. So wird nichts doppelt gekauft. Reservierungen sind auf allen Geräten sofort sichtbar.
 
@@ -21,10 +21,11 @@ Es gibt keine weiteren Abhängigkeiten, kein Build und kein Konto.
 
 Alle Produkte stehen in **einer** Datei: [`products.js`](./products.js).
 
-So tauschst du einen Platzhalter gegen ein echtes Produkt:
+So fügst du ein neues Produkt hinzu:
 
 1. Öffne `products.js` auf GitHub und klicke auf den Stift (Edit).
-2. Suche den Block `PLATZHALTER 1` und ändere die Werte:
+2. Kopiere einen bestehenden Produkt-Block (von `{` bis `},`) und füge ihn unten in die Liste ein, vor der letzten eckigen Klammer `];`.
+3. Ändere die Werte:
 
    ```js
    {
@@ -35,19 +36,18 @@ So tauschst du einen Platzhalter gegen ein echtes Produkt:
      link: "https://www.amazon.de/...",       // Shop-Link
      image: "images/meine-maus.jpg",          // Bild aus dem Ordner "images/"
      description: "Kabellos, 60 g, 8 kHz",    // kurze Beschreibung
-     placeholder: false,                      // false = kein "Platzhalter"-Schild mehr
    },
    ```
 
-3. Bild hochladen: im GitHub-Ordner `images/` auf **Add file → Upload files** klicken und das Bild hochladen (z. B. `meine-maus.jpg`). Der Dateiname muss zu `image:` passen.
-4. Unten auf **Commit changes** klicken. Nach etwa einer Minute ist die Seite aktualisiert.
+4. Bild hochladen: im GitHub-Ordner `images/` auf **Add file → Upload files** klicken und das Bild hochladen (z. B. `meine-maus.jpg`). Der Dateiname muss zu `image:` passen.
+5. Unten auf **Commit changes** klicken. Nach etwa einer Minute ist die Seite aktualisiert.
 
 **Wichtig:**
 
-- Jedes Produkt braucht eine eigene `id`. Wer ein Platzhalterprodukt nur umbenennt, kann die `id` behalten. Wer ein schon reserviertes Produkt löscht und neu anlegt, sollte eine neue `id` nehmen, sonst bleibt die alte Reservierung daran hängen.
-- Einen Platzhalter löschen: den ganzen Block von `{` bis `},` entfernen.
-- Neue Produkte: einfach einen bestehenden Block kopieren und anpassen.
+- Jedes Produkt braucht eine eigene `id`. Wer ein Produkt nur umbenennt, kann die `id` behalten. Wer ein schon reserviertes Produkt löscht und neu anlegt, sollte eine neue `id` nehmen, sonst bleibt die alte Reservierung daran hängen.
+- Ein Produkt entfernen: den ganzen Block von `{` bis `},` löschen.
 - Das Bild darf auch `.png`, `.webp` oder `.svg` sein.
+- Jedes Produkt braucht ein Komma nach der schließenden Klammer `},` – nur der letzte Eintrag darf auch ohne Komma enden.
 
 ## Wie das Reservieren funktioniert
 
@@ -69,7 +69,7 @@ So tauschst du einen Platzhalter gegen ein echtes Produkt:
 index.html            Seite (Kopf, Hero, Dialoge)
 styles.css            Design, Animationen, Handy- und Desktop-Ansicht
 products.js           ← deine Produktliste
-images/               Produktbilder + Platzhalterbild
+images/               Produktbilder
 fonts/                Schriften (lokal, keine externen Aufrufe)
 src/app.js            Ablauf: Karten, Reservieren, Freigeben, Aktualisieren
 src/storage.js        Speicher-Anbindung (MantleDB)
