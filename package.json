@@ -1,0 +1,11 @@
+{
+  "name": "boriss-wunschliste",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Boriss Wunschliste – Produkte reservieren, damit nichts doppelt gekauft wird.",
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/dev-server.mjs",
+    "start": "node scripts/dev-server.mjs"
+  }
+}
